@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bijli Buddy AI – Karachi Smart Energy Assistant</title>
+  <script src="https://tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-emerald-600 to-teal-700 p-5 shadow-lg">
+    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-3">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight">⚡ Bijli Buddy AI</h1>
+        <p class="text-emerald-100 text-sm">Smart K-Electric Bill Estimator, Slab Saver & Load-Shedding Planner for Karachi</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <input id="apiKeyInput" type="password" placeholder="Optional: Gemini API Key"
+          class="px-3 py-1.5 rounded bg-slate-900/70 border border-emerald-300/40 text-xs text-white placeholder-slate-300 focus:outline-none" />
+        <span class="bg-emerald-900/60 text-emerald-200 text-xs px-3 py-1.5 rounded-full border border-emerald-400/30">
+          Powered by Google Gemini
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto p-5 grid grid-cols-1 lg:grid-cols-2 gap-6 mt-2">
+    <!-- Left Column: Bill & Slab Estimator -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+      <h2 class="text-lg font-semibold text-emerald-400 mb-1">1. K-Electric Bill & Slab Protection</h2>
+      <p class="text-xs text-slate-400 mb-4">Calculate monthly cost & avoid jumping into expensive tariff slabs.</p>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Karachi Area / Feeder Zone</label>
+          <select id="areaSelect" onchange="updateLoadShedding()"
+            class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-sm focus:border-emerald-500 focus:outline-none">
+            <option value="north">North Nazimabad / Nazimabad (Low Loss - 3 hrs)</option>
+            <option value="gulshan">Gulshan-e-Iqbal / PECHS (Medium Loss - 4.5 hrs)</option>
+            <option value="korangi">Korangi / Landhi (High Loss - 6 hrs)</option>
+            <option value="lyari">Lyari / Orangi Town (Very High Loss - 7.5 hrs)</option>
+            <option value="dha">DHA / Clifton (Exempt / Minimal - 1.5 hrs)</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Units Consumed (kWh)</label>
+            <input id="unitsInput" type="number" value="285" min="1"
+              class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Heavy Appliances</label>
+            <select id="applianceSelect"
+              class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-sm focus:border-emerald-500 focus:outline-none">
+              <option value="ac">1 Inverter AC + Water Pump</option>
+              <option value="pump">Water Pump + Iron + Fridge</option>
+              <option value="basic">Fans, Lights & TV Only</option>
+            </select>
+          </div>
+        </div>
+
+        <button onclick="calculateBill()"
+          class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 rounded-lg transition shadow">
+          Analyze Bill & Get AI Saving Plan
+        </button>
+
+        <!-- Result Box -->
+        <div id="billResult" class="bg-slate-800/80 border border-slate-700 rounded-xl p-4 space-y-2">
+          <div class="flex justify-between items-center">
+            <span class="text-xs text-slate-400">Estimated Monthly Bill:</span>
+            <span id="billAmount" class="text-xl font-bold text-amber-400">PKR 11,970</span>
+          </div>
+          <div class="flex justify-between items-center text-xs">
+            <span class="text-slate-400">Current Tariff Slab:</span>
+            <span id="slabBadge" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-medium">201–300 Units (PKR 42/unit)</span>
+          </div>
+          <p id="slabWarning" class="text-xs text-rose-300 bg-rose-950/50 border border-rose-800/50 p-2.5 rounded-lg mt-2">
+            ⚠️ Alert: You are only 15 units away from the 300+ slab! Crossing 300 units increases your per-unit rate and removes slab protection.
+          </p>
+        </div>
+      </div>
+
+      <!-- Load Shedding Schedule -->
+      <div class="mt-6 pt-5 border-t border-slate-800">
+        <h3 class="text-sm font-semibold text-teal-400 mb-2">2. Today's Load-Shedding & Backup Window</h3>
+        <div id="scheduleBox" class="bg-slate-800/60 border border-slate-700/70 rounded-xl p-3.5 text-xs space-y-1.5">
+          <p><strong class="text-slate-200">Outage Windows:</strong> 10:00 AM – 11:30 AM | 04:30 PM – 06:00 PM</p>
+          <p><strong class="text-emerald-400">Best Time for Water Pump/Iron:</strong> 06:30 AM – 09:30 AM (Off-Peak)</p>
+          <p><strong class="text-amber-300">UPS/Inverter Tip:</strong> Charge fully before 09:45 AM; switch off heavy loads during peak hours (6 PM – 10 PM).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Google Gemini AI Assistant -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col justify-between">
+      <div>
+        <h2 class="text-lg font-semibold text-emerald-400 mb-1">3. Bijli Buddy AI Advisor (English & Roman Urdu)</h2>
+        <p class="text-xs text-slate-400 mb-4">Ask how to cut your K-Electric bill or manage load-shedding in Karachi.</p>
+
+        <div id="chatBox" class="h-80 overflow-y-auto bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3 text-sm">
+          <div class="bg-emerald-950/60 border border-emerald-800/50 text-emerald-100 p-3 rounded-lg text-xs leading-relaxed">
+            <strong>Bijli Buddy AI:</strong> Assalam-o-Alaikum Karachi! 👋 Enter your units on the left or ask me anything—e.g., <em>"Mera bill 300 units se kam kaise rakhun?"</em> or <em>"How much electricity does a 1.5-ton inverter AC use?"</em>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4">
+        <div class="flex flex-wrap gap-1.5 mb-2">
+          <button onclick="quickAsk('Mera bill 300 units se neeche kaise rakhun?')"
+            class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-full border border-slate-700">
+            💡 300 units se kam kaise rakhun?
+          </button>
+          <button onclick="quickAsk('Peak hours timings in Karachi?')"
+            class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-full border border-slate-700">
+            ⏰ Peak hours timing?
+          </button>
+        </div>
+
+        <div class="flex gap-2">
+          <input id="userPrompt" type="text" placeholder="Type in English or Roman Urdu..."
+            onkeydown="if(event.key==='Enter') askGemini()"
+            class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
+          <button onclick="askGemini()"
+            class="bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded-lg text-sm font-semibold transition">
+            Send
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const schedules = {
+      north: {
+        outage: "10:00 AM – 11:30 AM | 04:30 PM – 06:00 PM (3 hrs total)",
+        pump: "06:30 AM – 09:30 AM (Off-Peak)",
+        tip: "Charge UPS before 09:45 AM. Avoid iron/washing machine during 6 PM – 10 PM peak hours."
+      },
+      gulshan: {
+        outage: "09:00 AM – 11:15 AM | 03:30 PM – 05:45 PM (4.5 hrs total)",
+        pump: "06:00 AM – 08:45 AM",
+        tip: "Set Inverter AC to 26°C in Eco mode to save up to 30% units."
+      },
+      korangi: {
+        outage: "08:00 AM – 11:00 AM | 02:00 PM – 05:00 PM (6 hrs total)",
+        pump: "05:30 AM – 07:45 AM",
+        tip: "Turn off refrigerator for 1 hour during peak tariff window (7 PM – 9 PM) to protect slab."
+      },
+      lyari: {
+        outage: "07:30 AM – 11:15 AM | 01:30 PM – 05:15 PM (7.5 hrs total)",
+        pump: "11:30 AM – 01:15 PM",
+        tip: "Use LED bulbs only during UPS backup and unplug idle chargers."
+      },
+      dha: {
+        outage: "02:00 PM – 03:30 PM (1.5 hrs maintenance window)",
+        pump: "07:00 AM – 10:00 AM",
+        tip: "Peak tariff (6 PM – 10 PM) costs ~25% extra; shift laundry & ironing to morning."
+      }
+    };
+
+    function updateLoadShedding() {
+      const area = document.getElementById("areaSelect").value;
+      const data = schedules[area];
+      document.getElementById("scheduleBox").innerHTML = `
+        <p><strong class="text-slate-200">Outage Windows:</strong> ${data.outage}</p>
+        <p><strong class="text-emerald-400">Best Time for Water Pump/Iron:</strong> ${data.pump}</p>
+        <p><strong class="text-amber-300">UPS/Inverter Tip:</strong> ${data.tip}</p>
+      `;
+    }
+
+    function calculateBill() {
+      const units = parseInt(document.getElementById("unitsInput").value) || 0;
+      let rate = 22;
+      let slabText = "1–100 Units (Protected - PKR 22/unit)";
+      let warning = "✅ Great! You are in a protected slab. Keep daily usage under 6.5 units.";
+
+      if (units > 100 && units <= 200) {
+        rate = 32;
+        slabText = "101–200 Units (PKR 32/unit)";
+        warning = `⚠️ ${200 - units} units left before entering the 201–300 slab.`;
+      } else if (units > 200 && units <= 300) {
+        rate = 42;
+        slabText = "201–300 Units (PKR 42/unit)";
+        warning = `🚨 Critical: Only ${300 - units} units away from the 300+ slab! Crossing 300 units removes slab protection.`;
+      } else if (units > 300) {
+        rate = 56;
